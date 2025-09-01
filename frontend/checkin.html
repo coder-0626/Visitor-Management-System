@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visitor Check-in</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 50px 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 16px;
+            margin: 10px;
+            border: none;
+            cursor: pointer;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .error {
+            color: #e74c3c;
+            margin-top: 20px;
+            display: none;
+        }
+        .loading {
+            display: none;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Visitor Check-in</h1>
+        <p>Click the button below to access the check-in form</p>
+        
+        <button class="btn" id="checkin-btn">Go to Check-in Form</button>
+        
+        <div class="loading" id="loading">
+            <p>Loading check-in form...</p>
+        </div>
+        
+        <div class="error" id="error">
+            <p>Cannot connect to the check-in system.</p>
+            <p>Please inform the receptionist.</p>
+        </div>
+    </div>
+    <div style="text-align: center; padding: 50px;">
+        <h2>Redirecting to check-in form...</h2>
+        <p>If you are not redirected, <a href="index.html#manual">click here</a>.</p>
+    </div>
+
+    <script>
+        document.getElementById('checkin-btn').addEventListener('click', function() {
+            const loadingElement = document.getElementById('loading');
+            const errorElement = document.getElementById('error');
+            const btnElement = document.getElementById('checkin-btn');
+            
+            // Show loading, hide button and error
+            loadingElement.style.display = 'block';
+            btnElement.style.display = 'none';
+            errorElement.style.display = 'none';
+            
+            // Try to redirect to the check-in form
+            const checkinUrl = getCheckinUrl();
+            
+            // Test if the URL is accessible
+            testUrlAccessibility(checkinUrl)
+                .then(isAccessible => {
+                    if (isAccessible) {
+                        window.location.href = checkinUrl;
+                    } else {
+                        throw new Error('URL not accessible');
+                    }
+                })
+                .catch(error => {
+                    // Show error message if redirect fails
+                    loadingElement.style.display = 'none';
+                    errorElement.style.display = 'block';
+                    btnElement.style.display = 'inline-block';
+                    
+                    console.error('Redirect failed:', error);
+                });
+        });
+        
+        function getCheckinUrl() {
+            // Get current URL and construct path to main page
+            const currentUrl = window.location.href;
+            const baseUrl = currentUrl.substring(0, currentUrl.lastIndexOf('/'));
+            return baseUrl + '/index.html#manual';
+        }
+        
+        function testUrlAccessibility(url) {
+            return new Promise((resolve) => {
+                // Create a timeout to avoid hanging
+                const timeout = setTimeout(() => {
+                    resolve(false);
+                }, 5000);
+                
+                // Test with a simple fetch request
+                fetch(url, { method: 'HEAD', mode: 'no-cors' })
+                    .then(() => {
+                        clearTimeout(timeout);
+                        resolve(true);
+                    })
+                    .catch(() => {
+                        clearTimeout(timeout);
+                        resolve(false);
+                    });
+            });
+        }
+         // Simple redirect to the main form
+        setTimeout(function() {
+            window.location.href = 'index.html#manual';
+        }, 100);
+        
+        // Alternative: Try to redirect automatically after a short delay
+        setTimeout(() => {
+            const checkinUrl = getCheckinUrl();
+            testUrlAccessibility(checkinUrl)
+                .then(isAccessible => {
+                    if (isAccessible) {
+                        window.location.href = checkinUrl;
+                    }
+                });
+        }, 2000);
+    </script>
+</body>
+</html>

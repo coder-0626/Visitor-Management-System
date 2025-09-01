@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator for Mobile</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+        .instructions {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+        }
+        .instructions h3 {
+            color: #495057;
+            margin-bottom: 15px;
+        }
+        .instructions ol {
+            padding-left: 20px;
+        }
+        .instructions li {
+            margin-bottom: 10px;
+            color: #6c757d;
+        }
+        .form-group {
+            margin: 20px 0;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            background: #667eea;
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            margin: 10px 5px;
+            transition: background 0.3s;
+        }
+        .btn:hover {
+            background: #5a67d8;
+        }
+        .btn-secondary {
+            background: #6c757d;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        #qrcode {
+            margin: 20px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        .hidden {
+            display: none;
+        }
+        .url-display {
+            margin: 20px 0;
+            padding: 15px;
+            background: #e7f3ff;
+            border-radius: 8px;
+            word-break: break-all;
+            font-family: monospace;
+        }
+        .status {
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: 500;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .btn-group {
+            margin: 20px 0;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            h1 {
+                font-size: 24px;
+            }
+            .btn {
+                padding: 12px 20px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 Mobile Check-in QR Generator</h1>
+        
+        <div class="instructions">
+            <h3>How to make this work on mobile:</h3>
+            <ol>
+                <li><strong>Install Ngrok</strong> (if not already installed)</li>
+                <li><strong>Run your server</strong> with: <code>npm start</code></li>
+                <li><strong>Open new terminal</strong> and run: <code>ngrok http 3000</code></li>
+                <li><strong>Copy the Ngrok URL</strong> (looks like https://abc123.ngrok.io)</li>
+                <li><strong>Paste the URL below</strong> and generate QR code</li>
+            </ol>
+        </div>
+
+        <div class="form-group">
+            <label for="ngrok-url">Your Ngrok URL:</label>
+            <input type="text" id="ngrok-url" placeholder="https://abc123.ngrok.io">
+            <small>Get this from running: <code>ngrok http 3000</code></small>
+        </div>
+
+        <button id="generate-btn" class="btn">Generate QR Code</button>
+        <button id="test-btn" class="btn btn-secondary hidden">Test on This Device</button>
+        
+        <div id="qrcode-container" class="hidden">
+            <h2>Visitor Check-in QR Code</h2>
+            <div id="qrcode"></div>
+            
+            <div class="url-display">
+                Mobile URL: <span id="generated-url"></span>
+            </div>
+            
+            <div id="connection-status" class="status hidden"></div>
+            
+            <div class="btn-group">
+                <button id="print-btn" class="btn">Print QR Code</button>
+                <button id="download-btn" class="btn btn-secondary">Download QR Code</button>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>📋 Printing Instructions:</h3>
+            <ol>
+                <li>Generate the QR code with your Ngrok URL</li>
+                <li>Test it with your phone's camera</li>
+                <li>Print or download the QR code</li>
+                <li>Place it at your entrance for visitors to scan</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const generateBtn = document.getElementById('generate-btn');
+            const testBtn = document.getElementById('test-btn');
+            const qrcodeContainer = document.getElementById('qrcode-container');
+            const generatedUrl = document.getElementById('generated-url');
+            const connectionStatus = document.getElementById('connection-status');
+
+            // Generate QR code
+            generateBtn.addEventListener('click', function() {
+                let ngrokUrl = document.getElementById('ngrok-url').value.trim();
+                
+                // Clean the URL (remove https:// if present)
+                ngrokUrl = ngrokUrl.replace(/^https?:\/\//, '');
+                
+                if (!ngrokUrl) {
+                    alert('Please enter your Ngrok URL from the terminal');
+                    return;
+                }
+
+                const checkinUrl = `https://${ngrokUrl}/checkin`;
+
+                // Generate QR code
+                const qrcodeElement = document.getElementById('qrcode');
+                qrcodeElement.innerHTML = '';
+                
+                new QRCode(qrcodeElement, {
+                    text: checkinUrl,
+                    width: 200,
+                    height: 200,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+
+                // Show generated URL
+                generatedUrl.textContent = checkinUrl;
+                qrcodeContainer.classList.remove('hidden');
+                testBtn.classList.remove('hidden');
+
+                // Test connection
+                testConnection(checkinUrl);
+            });
+
+            // Test the QR code
+            testBtn.addEventListener('click', function() {
+                const url = generatedUrl.textContent;
+                window.open(url, '_blank');
+            });
+
+            // Print QR code
+            document.getElementById('print-btn').addEventListener('click', function() {
+                window.print();
+            });
+
+            // Download QR code
+            document.getElementById('download-btn').addEventListener('click', function() {
+                const canvas = document.querySelector('#qrcode canvas');
+                if (canvas) {
+                    const url = canvas.toDataURL('image/png');
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'visitor-checkin-qr.png';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }
+            });
+
+            // Test if the URL is accessible
+            async function testConnection(url) {
+                connectionStatus.classList.remove('hidden');
+                connectionStatus.textContent = 'Testing connection to your server...';
+                connectionStatus.className = 'status';
+
+                try {
+                    // Simple timeout for connection test
+                    const timeout = new Promise((_, reject) => 
+                        setTimeout(() => reject(new Error('Timeout')), 5000)
+                    );
+
+                    await Promise.race([fetch(url, { mode: 'no-cors' }), timeout]);
+                    
+                    connectionStatus.textContent = '✅ Connection successful! QR code is working.';
+                    connectionStatus.className = 'status success';
+                } catch (error) {
+                    connectionStatus.textContent = '❌ Connection failed. Make sure: 1) Server is running (npm start), 2) Ngrok is running (ngrok http 3000), 3) Correct URL is entered';
+                    connectionStatus.className = 'status error';
+                }
+            }
+
+            // Try to auto-fill if there's a common ngrok URL pattern
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('ngrok')) {
+                document.getElementById('ngrok-url').value = urlParams.get('ngrok');
+            }
+        });
+    </script>
+</body>
+</html>

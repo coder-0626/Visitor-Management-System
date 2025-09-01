@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate Check-in QR Code</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+        #qrcode {
+            margin: 20px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        .instructions {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            text-align: left;
+        }
+        .form-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .btn {
+            padding: 12px 24px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .hidden {
+            display: none;
+        }
+        .url-display {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e8f4fc;
+            border-radius: 5px;
+            word-break: break-all;
+            font-family: monospace;
+        }
+        .success {
+            color: #2ecc71;
+            font-weight: bold;
+        }
+        .error {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Visitor Check-in QR Code Generator</h1>
+        
+        <div class="instructions">
+            <h3>Instructions:</h3>
+            <ol>
+                <li>Make sure your server is running on port 3000</li>
+                <li>Enter your computer's IP address or use ngrok URL</li>
+                <li>Click "Generate QR Code"</li>
+                <li>Test the QR code with your phone before printing</li>
+            </ol>
+        </div>
+
+        <div class="form-group">
+            <label for="server-type">Connection Type:</label>
+            <select id="server-type">
+                <option value="local">Local Network (IP Address)</option>
+                <option value="ngrok">Ngrok Tunnel</option>
+            </select>
+        </div>
+
+        <div class="form-group" id="ip-field">
+            <label for="server-address">Your Computer's IP Address:</label>
+            <input type="text" id="server-address" placeholder="192.168.1.100">
+            <small>Find your IP: Open Command Prompt → type "ipconfig" → look for "IPv4 Address"</small>
+        </div>
+
+        <div class="form-group hidden" id="ngrok-field">
+            <label for="ngrok-url">Ngrok URL (without https://):</label>
+            <input type="text" id="ngrok-url" placeholder="abc123.ngrok.io">
+            <small>Get this from running: ngrok http 3000</small>
+        </div>
+
+        <button id="generate-btn" class="btn">Generate QR Code</button>
+        <button id="test-btn" class="btn hidden">Test QR Code</button>
+        
+        <div id="qrcode-container" class="hidden">
+            <h3>Visitor Check-in QR Code</h3>
+            <div id="qrcode"></div>
+            
+            <div class="url-display">
+                URL: <span id="generated-url"></span>
+            </div>
+            
+            <p id="connection-test" class="hidden"></p>
+            
+            <button id="print-btn" class="btn">Print QR Code</button>
+            <button id="download-btn" class="btn">Download QR Code</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const serverType = document.getElementById('server-type');
+            const ipField = document.getElementById('ip-field');
+            const ngrokField = document.getElementById('ngrok-field');
+            const generateBtn = document.getElementById('generate-btn');
+            const testBtn = document.getElementById('test-btn');
+            const qrcodeContainer = document.getElementById('qrcode-container');
+            const generatedUrl = document.getElementById('generated-url');
+            const connectionTest = document.getElementById('connection-test');
+
+            // Toggle between IP and Ngrok fields
+            serverType.addEventListener('change', function() {
+                if (this.value === 'local') {
+                    ipField.classList.remove('hidden');
+                    ngrokField.classList.add('hidden');
+                } else {
+                    ipField.classList.add('hidden');
+                    ngrokField.classList.remove('hidden');
+                }
+            });
+
+            // Generate QR code
+            generateBtn.addEventListener('click', function() {
+                let checkinUrl;
+                
+                if (serverType.value === 'local') {
+                    const ipAddress = document.getElementById('server-address').value.trim();
+                    if (!ipAddress) {
+                        alert('Please enter your IP address');
+                        return;
+                    }
+                    checkinUrl = `http://${ipAddress}:3000/checkin`;
+                } else {
+                    const ngrokUrl = document.getElementById('ngrok-url').value.trim();
+                    if (!ngrokUrl) {
+                        alert('Please enter your Ngrok URL');
+                        return;
+                    }
+                    checkinUrl = `https://${ngrokUrl}/checkin`;
+                }
+
+                // Generate QR code
+                const qrcodeElement = document.getElementById('qrcode');
+                qrcodeElement.innerHTML = '';
+                
+                new QRCode(qrcodeElement, {
+                    text: checkinUrl,
+                    width: 256,
+                    height: 256
+                });
+
+                // Show generated URL
+                generatedUrl.textContent = checkinUrl;
+                qrcodeContainer.classList.remove('hidden');
+                testBtn.classList.remove('hidden');
+
+                // Test connection
+                testConnection(checkinUrl);
+            });
+
+            // Test QR code
+            testBtn.addEventListener('click', function() {
+                const url = generatedUrl.textContent;
+                window.open(url, '_blank');
+            });
+
+            // Print QR code
+            document.getElementById('print-btn').addEventListener('click', function() {
+                window.print();
+            });
+
+            // Download QR code
+            document.getElementById('download-btn').addEventListener('click', function() {
+                const canvas = document.querySelector('#qrcode canvas');
+                if (canvas) {
+                    const url = canvas.toDataURL('image/png');
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'visitor-checkin-qr.png';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }
+            });
+
+            // Test if the URL is accessible
+            async function testConnection(url) {
+                connectionTest.classList.remove('hidden');
+                connectionTest.textContent = 'Testing connection...';
+                connectionTest.className = '';
+
+                try {
+                    const response = await fetch(url, { method: 'HEAD', mode: 'no-cors' });
+                    connectionTest.textContent = '✓ Connection successful! QR code should work.';
+                    connectionTest.className = 'success';
+                } catch (error) {
+                    connectionTest.textContent = '✗ Connection failed. Make sure your server is running and accessible.';
+                    connectionTest.className = 'error';
+                }
+            }
+
+            // Try to auto-detect local IP
+            async function detectLocalIP() {
+                try {
+                    const response = await fetch('https://api.ipify.org?format=json');
+                    const data = await response.json();
+                    document.getElementById('server-address').value = data.ip;
+                } catch (error) {
+                    console.log('Could not detect external IP');
+                }
+            }
+
+            detectLocalIP();
+        });
+    </script>
+</body>
+</html>
